@@ -63,10 +63,10 @@
 <div class="g2" style="margin-top:20px;">
   <div>
     <h3>AWS app server (chakra.channeli.in)</h3>
-    <p><strong>Application server.</strong> Runs all logic, stores all source data. Ubuntu 18.04, 16 vCPU, 31 GB RAM, 194 GB disk.</p>
+    <p><strong>Application server.</strong> Runs all logic, stores all source data. Ubuntu 26.04, 16 vCPU, 30 GB RAM, 387 GB disk.</p>
     <ul>
-      <li><strong>Docker containers:</strong> Django backend, Next.js frontend, PostgreSQL, Memcached, RabbitMQ</li>
-      <li><strong>Host processes:</strong> Flask + chakra-core (tmux), lsyncd (systemd), nginx</li>
+      <li><strong>Docker containers:</strong> Django backend, Next.js frontend, PostgreSQL, Memcached, RabbitMQ, Flask + chakra-core (transpiler)</li>
+      <li><strong>Host processes:</strong> lsyncd (systemd), nginx</li>
       <li><strong>Filesystem:</strong> <code>website/</code> (XML + HTML + JoshUsers), <code>media_files/</code>, reverse proxy configs</li>
       <li><strong>Cron:</strong> database dump every 6 hours, file backup daily, health check every 5 minutes (S3 and CloudWatch)</li>
       <li><strong>Access:</strong> editor reachable only from the IITR network</li>
@@ -190,7 +190,7 @@ location <span class="str">"/~ECE/Faculty_Name"</span> {
     <h3>How It Runs</h3>
     <ul>
       <li><strong>Location:</strong> <code>~/chakra-docker/codebase/chakra-core/</code> on the AWS server</li>
-      <li><strong>Process:</strong> Flask on <code>127.0.0.1:5000</code> in tmux session <code>chakra-core</code>, started by <code>~/chakra-core-start.sh</code></li>
+      <li><strong>Process:</strong> Flask on <code>127.0.0.1:5000</code> in the <code>chakra-core</code> container, started by <code>~/chakra-core-start.sh</code></li>
       <li><strong>Binary:</strong> built with <code>pack.sh</code> into <code>target/universal</code></li>
       <li><strong>Config:</strong> <code>components.json</code> (320+ component definitions)</li>
     </ul>
@@ -284,7 +284,7 @@ location <span class="str">"/~ECE/Faculty_Name"</span> {
   <tr><td>components.json assets_host</td><td>Typically localhost</td><td><code>https://chakra.channeli.in/media/preview</code></td></tr>
   <tr><td>SSL</td><td>Not configured</td><td>SSL certs on both servers</td></tr>
   <tr><td>Config files</td><td>Editable</td><td>Locked by <code>chakra-env-guard.sh</code></td></tr>
-  <tr><td>Transpiler</td><td><code>flask run</code> in terminal</td><td>tmux session (persistent)</td></tr>
+  <tr><td>Transpiler</td><td><code>flask run</code> in terminal</td><td><code>chakra-core</code> container (restarts by itself)</td></tr>
   <tr><td>Deploy</td><td><code>docker compose up -d</code></td><td>Jenkins jobs + git bundle fallback, then <code>scripts/smoke.sh</code></td></tr>
 </table>
 </div>

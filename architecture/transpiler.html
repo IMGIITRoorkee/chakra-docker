@@ -16,7 +16,7 @@
 <!-- ══════════ HOW IT RUNS ══════════ -->
 <div class="card ga">
 <h2>How It Runs</h2>
-<p style="margin-bottom:16px;">The transpiler is a <strong>Scala binary</strong> wrapped in a small <strong>Flask API</strong> (Python 3.6 virtualenv). It runs on the host, not in Docker, inside the tmux session <code>chakra-core</code>.</p>
+<p style="margin-bottom:16px;">The transpiler is a <strong>Scala binary</strong> wrapped in a small <strong>Flask API</strong> (Python 3.6). The Flask wrapper runs in its own <code>chakra-core</code> container; the Scala binary is built on the host and shared with the container.</p>
 
 <div class="g2">
   <div>
@@ -126,7 +126,7 @@
 
 <div class="code-block"><span class="comment"># In the core checkout on the AWS app server</span>
 <span class="fn">./pack.sh</span></div>
-<p style="margin-top:12px;">Flask starts the binary as a new process on every call, so a rebuilt binary is used immediately. Restart the tmux session only when <code>app.py</code>, its dependencies or the <code>.env</code> change. Jenkins (<code>canvas-chakra-core</code>) pulls and rebuilds on every merge to <code>master</code>; then run <code>scripts/smoke.sh</code>. See <a href="deployment.html">Deployment</a>.</p>
+<p style="margin-top:12px;">Flask starts the binary as a new process on every call, so a rebuilt binary is used immediately. Restart the container (<code>docker restart chakra-core</code>) only when <code>app.py</code>, its dependencies or the <code>.env</code> change. Jenkins (<code>canvas-chakra-core</code>) pulls and rebuilds on every merge to <code>master</code>; then run <code>scripts/smoke.sh</code>. See <a href="deployment.html">Deployment</a>.</p>
 </div>
 
 </div>

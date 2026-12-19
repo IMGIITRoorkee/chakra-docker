@@ -26,7 +26,7 @@
 
 <div class="card ga">
 <h2>AWS app server (chakra.channeli.in)</h2>
-<p style="margin-bottom:16px;"><strong>Application server.</strong> Runs all logic, stores all source data. Ubuntu 18.04, 16 vCPU, 31 GB RAM, 194 GB disk.</p>
+<p style="margin-bottom:16px;"><strong>Application server.</strong> Runs all logic, stores all source data. Ubuntu 26.04, 16 vCPU, 30 GB RAM, 387 GB disk.</p>
 
 <h3>What Runs Here</h3>
 <div class="table-wrap">
@@ -37,7 +37,7 @@
   <tr><td>PostgreSQL</td><td>Docker</td><td>5432</td><td>Primary database (127.0.0.1 only)</td></tr>
   <tr><td>Memcached</td><td>Docker</td><td>11211</td><td>Cache layer (127.0.0.1 only)</td></tr>
   <tr><td>RabbitMQ</td><td>Docker</td><td>5672</td><td>Celery message broker</td></tr>
-  <tr><td>Flask + chakra-core</td><td>tmux</td><td>5000</td><td>Scala transpiler (127.0.0.1 only)</td></tr>
+  <tr><td>Flask + chakra-core</td><td>Docker</td><td>5000</td><td>Scala transpiler (127.0.0.1 only)</td></tr>
   <tr><td>Nginx</td><td>Host</td><td>443</td><td>chakra.channeli.in, IITR network only</td></tr>
   <tr><td>lsyncd</td><td>systemd (<code>lsyncd-chakra</code>)</td><td>-</td><td>Continuous rsync to root2</td></tr>
 </table>

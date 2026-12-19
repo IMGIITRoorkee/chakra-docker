@@ -23,7 +23,7 @@
 <!-- ══════════ PREFERRED METHOD ══════════ -->
 <div class="card ga">
 <h2>Preferred Method: Jenkins</h2>
-<p>Jenkins on lupin has one job per repository: <code>canvas-chakra-backend</code>, <code>canvas-chakra-frontend</code>, <code>canvas-chakra-core</code> and <code>canvas-chakra-library</code>. A push to <code>master</code> (library: <code>staging</code>) triggers the job, which connects to the server over SSH, runs <code>git pull --rebase</code> in the checkout and restarts the container or rebuilds the transpiler. A merged PR is live within about a minute.</p>
+<p>Jenkins on lupin has one job per repository: <code>canvas-chakra-backend</code>, <code>canvas-chakra-frontend</code>, <code>canvas-chakra-core</code> and <code>chakra-library-prod</code>. A push to <code>master</code> triggers the job, which connects to the server over SSH, runs <code>git pull --rebase</code> in the checkout and restarts the container or rebuilds the transpiler. A merged PR is live within about a minute.</p>
 <ul style="margin-top:12px;">
   <li>Do not race Jenkins with a manual deploy. Wait for it, then verify with the smoke test.</li>
   <li>The library job has missed recent merges; after a library merge, check that cmsredesign serves the new commit.</li>
@@ -49,8 +49,8 @@ git merge --ff-only origin/master</div>
   <tr><th>Repo</th><th>After the merge</th></tr>
   <tr><td><code>chakra-backend</code></td><td><code>docker restart chakra-docker_chakra-backend_1</code> (code is bind-mounted read-only; supervisord restarts Gunicorn, Daphne and Celery)</td></tr>
   <tr><td><code>chakra-frontend</code></td><td><code>CURRENT_UID=1000:1000 docker-compose up -d chakra_frontend</code>; <code>next/start.sh</code> rebuilds only when sources or <code>PROXY</code> changed</td></tr>
-  <tr><td><code>chakra-core</code></td><td>Rebuild with <code>pack.sh</code>, then restart the tmux session (below)</td></tr>
-  <tr><td><code>chakra-library</code></td><td>Bundle to cmsredesign and fast-forward its <code>staging</code> checkout; CSS is live at once, no republish needed</td></tr>
+  <tr><td><code>chakra-core</code></td><td>Rebuild with <code>pack.sh</code>, then restart the <code>chakra-core</code> container (below)</td></tr>
+  <tr><td><code>chakra-library</code></td><td>Bundle to cmsredesign and fast-forward its <code>master</code> checkout; CSS is live at once, no republish needed</td></tr>
   <tr><td><code>chakra-docker</code></td><td><code>git pull --ff-only</code> (public repo)</td></tr>
 </table>
 </div>
@@ -60,14 +60,13 @@ git merge --ff-only origin/master</div>
 <!-- ══════════ TRANSPILER ══════════ -->
 <div class="card ge">
 <h2>Transpiler Restart</h2>
-<p style="margin-bottom:16px;">The transpiler runs as a Flask process in tmux, outside Docker. After pulling chakra-core, rebuild the Scala binary and restart the session:</p>
+<p style="margin-bottom:16px;">The transpiler runs as a Flask process in its own <code>chakra-core</code> container, because the server's Ubuntu 26.04 has no Python 3.6. The Scala binary is built on the host. After pulling chakra-core, rebuild it and restart the container:</p>
 
 <div class="code-block"><span class="comment"># In ~/chakra-docker/codebase/chakra-core</span>
 PATH=$HOME/.local/share/coursier/bin:$PATH bash pack.sh
 
 <span class="comment"># Restart Flask on 127.0.0.1:5000</span>
-tmux kill-session -t chakra-core
-tmux new-session -d -s chakra-core <span class="str">'~/chakra-core-start.sh; exec bash'</span></div>
+docker restart chakra-core</div>
 
 <div class="card" style="border-left:3px solid var(--red); margin-top:16px; padding:12px 16px;">
 <h3 style="color:var(--red);">Always use chakra-core-start.sh</h3>
@@ -97,7 +96,7 @@ CURRENT_UID=<span class="str">"$(id -u):$(id -g)"</span> docker-compose up -d</d
   <tr><td><code>chakra-docker_message-broker_1</code></td><td>RabbitMQ</td></tr>
 </table>
 </div>
-<p style="margin-top:10px;"><strong>Note:</strong> The transpiler runs outside Docker in a tmux session and must be restarted separately. lsyncd and nginx are host services managed by systemd.</p>
+<p style="margin-top:10px;"><strong>Note:</strong> The transpiler runs in its own <code>chakra-core</code> container and must be restarted separately after a rebuild. lsyncd and nginx are host services managed by systemd.</p>
 </div>
 
 <!-- ══════════ SMOKE ══════════ -->
@@ -138,7 +137,7 @@ CURRENT_UID=<span class="str">"$(id -u):$(id -g)"</span> docker-compose up -d</d
 <table>
   <tr><th>Stage</th><th>Tool</th><th>Trigger</th></tr>
   <tr><td>PR Quality</td><td>GitHub Actions</td><td>Pull request opened/updated</td></tr>
-  <tr><td>Deploy</td><td>Jenkins</td><td>Push to master (library: staging)</td></tr>
+  <tr><td>Deploy</td><td>Jenkins</td><td>Push to master (library pull requests land on staging and are promoted to master)</td></tr>
   <tr><td>Verify</td><td><code>scripts/smoke.sh</code></td><td>After every deploy</td></tr>
   <tr><td>Fallback</td><td>Git bundle</td><td>When Jenkins is unavailable</td></tr>
 </table>
@@ -157,7 +156,7 @@ CURRENT_UID=<span class="str">"$(id -u):$(id -g)"</span> docker-compose up -d</d
   <tr><td>Daphne</td><td><code>supervisord_logs/daphne-*.log</code>, <code>daphne_logs/access.log</code></td><td>WS connection events, ASGI errors</td></tr>
   <tr><td>Celery stdout/stderr</td><td><code>supervisord_logs/celery-*.log</code></td><td>Task execution, broker errors</td></tr>
   <tr><td>nginx</td><td><code>/var/log/nginx/</code> on the host</td><td>Every editor request with status code</td></tr>
-  <tr><td>Transpiler</td><td>tmux pane <code>chakra-core</code></td><td>Each render request and its status</td></tr>
+  <tr><td>Transpiler</td><td><code>docker logs chakra-core</code></td><td>Each render request and its status</td></tr>
   <tr><td>Health</td><td>CloudWatch <code>Chakra/Health</code></td><td>11 checks every 5 minutes, see <a href="aws-production.html">AWS production</a></td></tr>
 </table>
 </div>
@@ -178,7 +177,7 @@ docker top chakra-docker_chakra-backend_1</div>
   <tr><td><strong>Locked config</strong></td><td><code>.env</code> files, <code>supervisord.conf</code>, nginx sites and the core start script are immutable (<code>chattr +i</code>)</td><td>Use <code>chakra-env-guard.sh</code> unlock, snapshot, lock (see <a href="aws-production.html">AWS production</a>)</td></tr>
   <tr><td><strong>.env sourcing</strong></td><td><code>manage.py</code> commands inside Docker require the environment to be loaded</td><td><code>source chakra_backend/.env</code> before running <code>manage.py</code></td></tr>
   <tr><td><strong>Read-only code mount</strong></td><td>Backend code is mounted read-only inside Docker</td><td>Change code through a PR and deploy; never edit on the server</td></tr>
-  <tr><td><strong>Transpiler outside Docker</strong></td><td>Flask/chakra-core runs in tmux, not managed by Docker Compose</td><td>Check the tmux session after a reboot; restart with the start script</td></tr>
+  <tr><td><strong>Transpiler container</strong></td><td>Flask/chakra-core runs in the <code>chakra-core</code> container, while its Scala binary is built on the host</td><td>After a rebuild, <code>docker restart chakra-core</code>; the container starts by itself after a reboot</td></tr>
   <tr><td><strong>Python 3.8</strong></td><td>The production image is Python 3.8</td><td>CI tests on 3.8, so 3.9+ only APIs fail in CI, not on the server</td></tr>
 </table>
 </div>
