@@ -71,7 +71,7 @@ jobs:
           mkdir -p harness/conf.d harness/www/assets harness/www/dept/assets \
                    harness/facultysite/assets harness/microsite/assets
           cp -r nginx/conf.d/includes harness/conf.d/
-          cp nginx/conf.d/00-webp-map.conf harness/conf.d/
+          cp nginx/conf.d/00-webp-map.conf nginx/conf.d/00-security-headers-map.conf harness/conf.d/
           # 8080 mirrors the Chakra app server, where Next.js owns /assets. 8081 mirrors a public
           # block, including the prefix alias routes a regex location would steal.
           cat > harness/nginx.conf <<'EOF'
@@ -80,11 +80,13 @@ jobs:
               # Defined in chakra_stencil.conf at http level; the includes reference it.
               limit_req_zone $binary_remote_addr zone=chakra_zone:16m rate=16r/s;
               include /etc/nginx/harness/conf.d/00-webp-map.conf;
+              include /etc/nginx/harness/conf.d/00-security-headers-map.conf;
               include /etc/nginx/harness/conf.d/includes/upstreams.conf;
               server {
                   listen 8080;
                   root /etc/nginx/harness/www;
                   include /etc/nginx/harness/conf.d/includes/compression.conf;
+                  include /etc/nginx/harness/conf.d/includes/security-headers.conf;
                   include /etc/nginx/harness/conf.d/includes/assets.conf;
                   include /etc/nginx/harness/conf.d/includes/backend.conf;
                   include /etc/nginx/harness/conf.d/includes/frontend.conf;
@@ -102,6 +104,13 @@ jobs:
                   location /aarohi {
                       alias /etc/nginx/harness/microsite;
                   }
+              }
+              # Stands in for gunicorn, which already sends some of the security headers.
+              server {
+                  listen 127.0.0.1:8000;
+                  add_header X-Frame-Options DENY;
+                  add_header Referrer-Policy same-origin;
+                  return 200 'django';
               }
           }
           EOF
@@ -151,5 +160,22 @@ jobs:
           # The Chakra app server does not include webp-assets.conf; Next.js keeps /assets.
           check "frontend keeps /assets on the Chakra server" \
             "$(curl -s -o /dev/null -w '%{http_code}' -H 'Accept: image/webp' http://localhost:8080/assets/top.png)" 502
+
+          headers() { curl -s -o /dev/null -D - "http://localhost:8080$1" | tr -d '\r' | tr '[:upper:]' '[:lower:]'; }
+          count() { grep -c "^$1: $2\$" <<<"$3" || true; }
+          for path in /static/missing.css /_next/static/missing.js /some/page; do
+            h=$(headers "$path")
+            check "$path sends HSTS" "$(count strict-transport-security 'max-age=31536000' "$h")" 1
+            check "$path sends X-Frame-Options" "$(count x-frame-options sameorigin "$h")" 1
+            check "$path sends nosniff" "$(count x-content-type-options nosniff "$h")" 1
+            check "$path sends Referrer-Policy" "$(count referrer-policy strict-origin-when-cross-origin "$h")" 1
+            check "$path sends a report-only CSP" "$(grep -c '^content-security-policy-report-only: ' <<<"$h")" 1
+            check "$path does not enforce a CSP" "$(grep -c '^content-security-policy: ' <<<"$h" || true)" 0
+          done
+          h=$(headers /generator/ping)
+          check "backend keeps its own X-Frame-Options" "$(grep -c '^x-frame-options:' <<<"$h")" 1
+          check "backend X-Frame-Options is Django's" "$(count x-frame-options deny "$h")" 1
+          check "backend keeps its own Referrer-Policy" "$(grep -c '^referrer-policy:' <<<"$h")" 1
+          check "backend still gets nosniff" "$(count x-content-type-options nosniff "$h")" 1
 
           docker rm -f webp-harness
