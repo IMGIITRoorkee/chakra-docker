@@ -153,3 +153,22 @@ jobs:
             "$(curl -s -o /dev/null -w '%{http_code}' -H 'Accept: image/webp' http://localhost:8080/assets/top.png)" 502
 
           docker rm -f webp-harness
+
+      - name: Render the server stencils and test them
+        # Dummy names and a throwaway self-signed cert stand in for what the build script fills in.
+        run: |
+          mkdir -p stencil/conf.d stencil/certs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=chakra.test \
+            -keyout stencil/certs/key.pem -out stencil/certs/cert.pem 2>/dev/null
+          cp -r nginx/conf.d/includes nginx/conf.d/00-*.conf stencil/conf.d/
+          sed -e 's/\[\[server_name\]\]/chakra.test/' -e 's/\[\[secure_server_name\]\]/chakra.test/' \
+            nginx/conf.d/includes/redirect_stencil.conf > stencil/conf.d/includes/redirect.conf
+          sed -e 's/\[\[server_name\]\]/chakra.test/' \
+              -e 's|\[\[cert_path\]\]|/etc/nginx/certs/cert.pem|' \
+              -e 's|\[\[cert_key_path\]\]|/etc/nginx/certs/key.pem|' \
+            nginx/conf.d/chakra_stencil.conf > stencil/conf.d/chakra.conf
+          if grep -n '\[\[' stencil/conf.d/chakra.conf stencil/conf.d/includes/redirect.conf; then
+            echo "::error::a stencil placeholder was left unrendered"; exit 1
+          fi
+          docker run --rm -v "$PWD/stencil/conf.d:/etc/nginx/conf.d:ro" \
+            -v "$PWD/stencil/certs:/etc/nginx/certs:ro" nginx:alpine nginx -t
