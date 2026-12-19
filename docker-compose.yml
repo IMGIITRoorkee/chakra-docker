@@ -46,6 +46,15 @@ services:
     user: ${CURRENT_UID:-1000:1000}
 
     command: bash -c "source chakra_backend/.env && supervisord -c /supervisord.conf"
+
+    healthcheck:
+      test: ['CMD', 'bash', '-c', 'source chakra_backend/.env && exec python /healthcheck.py']
+      retries: 4
+
+      interval: 30s
+      timeout: 10s
+      start_period: 1m
+
     # Mount the volumes on the Django container
     volumes:
       # Mount the code
@@ -102,9 +111,15 @@ services:
       target: /.history
       read_only: false
 
+    - type: bind
+      source: ./django/healthcheck.py
+      target: /healthcheck.py
+      read_only: true
+
     # The services that need to be ready before this one
     depends_on:
-    - database
+      database:
+        condition: service_healthy
 
     network_mode: host
 
@@ -125,6 +140,16 @@ services:
     user: ${CURRENT_UID:-1000:1000}
 
     command: bash /start.sh
+
+    # start_period covers a full yarn build when the checkout changed
+    healthcheck:
+      test: ['CMD', 'node', '-e', 'fetch("http://127.0.0.1:3000/login/").then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))']
+      retries: 4
+
+      interval: 30s
+      timeout: 10s
+      start_period: 10m
+
     # Mount the volumes on the Django container
     volumes:
       # Mount the code
@@ -152,9 +177,9 @@ services:
       test: ['CMD', 'netcat', '-z', '127.0.0.1', '11211']
       retries: 4
 
-      interval: 16m
-      timeout: 16s
-      start_period: 2m
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
 
     # No matter what, if the container stops, start it again
     restart: always

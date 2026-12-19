@@ -164,6 +164,8 @@ CURRENT_UID="$(id -u):$(id -g)" docker-compose up -d
 CURRENT_UID="$(id -u):$(id -g)" docker compose up -d
 ```
 
+`docker compose ps` shows each service's health. The backend waits for Postgres to be healthy before it starts, and reports healthy once gunicorn answers `/health/`. The frontend reports healthy once Next.js serves `/login/`. If the frontend checkout changed, `next/start.sh` runs `yarn build` first, which can take a few minutes, so the frontend check allows up to 10 minutes before it counts failures.
+
 ## Ports (host networking)
 
 All services in `docker-compose.yml` use `network_mode: host`, so they bind directly on your host.
