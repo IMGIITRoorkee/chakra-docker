@@ -9,6 +9,6 @@ ENV PATH="${JAVA_HOME}/bin:${PATH}"
 COPY --from=eclipse-temurin:11.0.33.1_1-jre /opt/java/openjdk /opt/java/openjdk
 
 COPY ./requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt gunicorn==23.0.0
 
 ENV HOME=/tmp

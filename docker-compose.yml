@@ -215,8 +215,8 @@ services:
     # Connect to the custom default network
     network_mode: host
 
-  # The transpiler wrapper (Python 3.6 + Java 11). Optional: start it with
-  # `docker compose --profile core up -d` instead of running it in tmux.
+  # The transpiler wrapper under gunicorn (Python 3.12 + Java 11), in the core profile.
+  # scripts/prod.sh starts it with the rest of the stack.
   chakra-core:
     profiles:
     - core

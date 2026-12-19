@@ -42,11 +42,13 @@ cd codebase/chakra-core
 ./pack.sh
 ```
 
-Then restart the Flask process (typically running in a `tmux` session):
+Then restart the transpiler container so it picks up the new build:
 
 ```bash
-flask run --host=0.0.0.0 --port=5000
+docker compose --profile core restart chakra-core
 ```
+
+If you run it on the host for development (`scripts/development.sh`), stop and start that script instead.
 
 ---
 

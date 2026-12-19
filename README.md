@@ -29,13 +29,13 @@ Upstream repos are cloned into this repo’s `./codebase/` directory by scripts 
 - **Docker** + **Docker Compose**
 - **git**
 - **Node.js + yarn** (used by `scripts/build/next.sh` to install deps before building the image)
-- **Python 3.9 (required)** (for running `chakra-core` Flask server locally in `scripts/prod.sh` / `scripts/development.sh`)
+- **Python 3.12** (only for running `chakra-core` on the host with `scripts/development.sh`; `scripts/prod.sh` runs it in a container)
 
 If you work on the transpiler itself:
 
 - **Scala + sbt** (see `chakra-core/README.md` once cloned)
 
-## Quick start (recommended: Docker for infra + backend/frontend, local `chakra-core`)
+## Quick start
 
 ### 1) Clone the codebase into `./codebase/`
 
@@ -108,7 +108,7 @@ cp codebase/chakra-core/stencil.env codebase/chakra-core/.env
 - `SECRET_FLASK`
 - `CODEBASE_PATH` (path to the `codebase/` directory)
 
-Install Chakra core Python dependencies (used by `flask run`):
+For core development on the host (`scripts/development.sh`), install the Python dependencies (used by `flask run`):
 
 ```bash
 cd codebase/chakra-core
@@ -128,27 +128,29 @@ bash ./scripts/build/rabbitmq.sh
 bash ./scripts/build/memcached.sh
 bash ./scripts/build/django.sh
 bash ./scripts/build/next.sh
-bash ./scripts/build/core.sh   # optional, see below
+bash ./scripts/build/core.sh   # used by scripts/prod.sh
 ```
 
 ### 4) Start the stack
 
-This repo provides a convenience script that:
-
-- starts all Docker services via Compose
-- then runs `chakra-core` (Flask) locally
+`scripts/prod.sh` starts every service with Compose, including `chakra-core` (the `core` profile), and exits. Each container has `restart: always`, so Docker restarts a crashed service and brings the stack back after a reboot. `chakra-core` serves the transpiler with gunicorn on `127.0.0.1:5000`. Build its image first (step 3):
 
 ```bash
 ./scripts/prod.sh
 ```
 
-To run `chakra-core` as a container instead of in tmux, build it with `scripts/build/core.sh` and start the compose profile:
+Do not run `chakra-core` with `flask run` in a `tmux` session for production. Nothing restarts it when it dies, and Flask's built-in server is for development only.
+
+Useful commands:
 
 ```bash
-docker compose --profile core up -d chakra-core
+docker compose --profile core ps                     # status and health of every service
+docker compose --profile core logs -f chakra-core    # transpiler logs
+docker compose --profile core restart chakra-core    # after ./pack.sh or a chakra-core update
+docker compose --profile core down                   # stop everything
 ```
 
-Without the profile the compose file behaves as before.
+Without `--profile core`, Compose leaves `chakra-core` alone, which is what `scripts/development.sh` expects.
 
 For core-only development (starts just Postgres + `chakra-core`):
 
@@ -278,7 +280,7 @@ Note: changing `pg_hba.conf` auth to `trust` is convenient for local dev but **u
 
 - **`./codebase` missing**: run `./scripts/clone.sh`.
 - **Permissions issues on bind mounts**: bring up compose via `./scripts/prod.sh` or set `CURRENT_UID="$(id -u):$(id -g)"` when running `docker-compose`.
-- **Backend can’t talk to core**: confirm `SERVER_URL` in backend `.env` points to your Flask server (typically `http://127.0.0.1:5000`).
+- **Backend can’t talk to core**: confirm `SERVER_URL` in backend `.env` points to the transpiler (`http://127.0.0.1:5000`), and that `docker compose --profile core ps` shows `chakra-core` as healthy.
 - **Ports already in use**: because containers use host networking, stop conflicting services or change ports in the upstream app configs.
 - **macOS `sed -i` errors when running build scripts**: some scripts expect GNU `sed`. Install `gnu-sed` (Homebrew) and use `gsed`, or run the build steps on Linux.
 

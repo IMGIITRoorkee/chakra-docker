@@ -91,7 +91,7 @@
   <tr><td>Elasticsearch</td><td>Full-text index of published pages for site search. Not part of the local Compose stack</td></tr>
 </table>
 </div>
-<p style="margin-top:12px;">The local <code>docker-compose.yml</code> runs PostgreSQL, RabbitMQ, memcached, the backend and the editor; the transpiler runs on the host with <code>flask run</code>.</p>
+<p style="margin-top:12px;">The local <code>docker-compose.yml</code> runs PostgreSQL, RabbitMQ, memcached, the backend and the editor; the transpiler runs in the <code>chakra-core</code> service (the <code>core</code> profile) under gunicorn.</p>
 </div>
 
 <div class="card ga">
