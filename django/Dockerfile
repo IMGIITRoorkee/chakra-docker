@@ -44,31 +44,60 @@ RUN --mount=type=bind,from=builder,source=/wheels,target=/wheels \
 # Create a non-root user
 RUN groupadd --system django && useradd --system --gid django django
 
-# Create application directories and preserve permissions
-RUN mkdir -p /media_files /static_backend /reverse_proxy_configurations \
-        /website /supervisor.d \
-        /web_server_logs/supervisord_logs \
-        /web_server_logs/gunicorn_logs \
-        /web_server_logs/daphne_logs \
-        /web_server_logs/server_logs \
-        /.history \
-    && chown -R django:django /media_files /static_backend \
-        /reverse_proxy_configurations /website /supervisor.d \
-        /web_server_logs /.history \
-    && chmod -R o+rw /media_files /static_backend \
-        /reverse_proxy_configurations /website /supervisor.d \
-        /web_server_logs \
+# Create the media files volume as a directory
+RUN mkdir -p /media_files \
+    && chown -R django:django /media_files \
+    && chmod -R o+rw /media_files
+
+# Create the static_backend volume as a directory
+RUN mkdir -p /static_backend \
+    && chown -R django:django /static_backend \
+    && chmod -R o+rw /static_backend
+
+# Create the reverse proxy conf files volume as a directory
+RUN mkdir -p /reverse_proxy_configurations \
+    && chown -R django:django /reverse_proxy_configurations \
+    && chmod -R o+rw /reverse_proxy_configurations
+
+# Create the personal files volume as a directory
+RUN mkdir -p /website \
+    && chown -R django:django /website \
+    && chmod -R o+rw /website
+
+# Create the supervisor configuration files volume as a directory
+RUN mkdir -p /supervisor.d \
+    && chown -R django:django /supervisor.d \
+    && chmod -R o+rw /supervisor.d
+
+# Create the web server logs volume as a directory
+RUN mkdir -p /web_server_logs/supervisord_logs \
+    && mkdir -p /web_server_logs/gunicorn_logs \
+    && mkdir -p /web_server_logs/daphne_logs \
+    && mkdir -p /web_server_logs/server_logs \
+    && chown -R django:django /web_server_logs \
+    && chmod -R o+rw /web_server_logs
+
+# Create the history volume as a directory
+RUN mkdir -p /.history \
+    && chown -R django:django /.history \
     && chmod -R o+r /.history
 
+# Change the directories into volumes
 VOLUME /media_files /website /web_server_logs /supervisor.d /.history /static_backend
 
+# Copy the supervisord.conf file over to the container
 COPY ./supervisord.conf ./supervisord.conf
+
+# Copy the gunicorn_config.py file over to the container
 COPY ./gunicorn_config.py ./gunicorn_config.py
 
+# Define environment variables
 ENV PYTHONPATH="/chakra-backend:"
 ENV HISTFILE="/.history/.bash_history"
 ENV IPYTHONDIR="/.history/.ipython/"
 
-RUN echo "PS1='docker@\$NAME:\w\$ '" >> /etc/bash.bashrc
+# Add some terminal jazz
+RUN echo "PS1='docker@\\$NAME:\\w\\$ '" >> /etc/bash.bashrc
 
+# Enter the chakra directory
 WORKDIR /chakra-backend
