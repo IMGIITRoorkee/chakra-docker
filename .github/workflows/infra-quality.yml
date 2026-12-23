@@ -69,6 +69,50 @@ jobs:
                 bad=[n for n,v in s.items() if v.get('user','') in ('', None)]; \
                 sys.exit('services running as root: ' + ', '.join(bad)) if bad else print('all services pin a user')"
 
+  stack:
+    name: stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Prepare disposable service settings
+        run: |
+          sed -e 's/\[\[db\]\]/chakra_ci/g' -e 's/\[\[user\]\]/ci_user/g' \
+              -e "s/\[\[pass\]\]/$(openssl rand -hex 16)/g" \
+              postgres/database_stencil.env > postgres/database.env
+          sed -e 's/\[\[user\]\]/ci_user/g' -e "s/\[\[pass\]\]/$(openssl rand -hex 16)/g" \
+              rabbitmq/message_broker_stencil.env > rabbitmq/message_broker.env
+          # The runner hostname may not resolve to the loopback address the broker expects.
+          cat >> rabbitmq/message_broker.env <<'EOF'
+          RABBITMQ_NODENAME=rabbit@localhost
+          ERL_EPMD_ADDRESS=127.0.0.1
+          RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS=-kernel inet_dist_use_interface {127,0,0,1}
+          EOF
+
+      - name: Build the three service images
+        run: |
+          bash scripts/build/postgres.sh <<< n
+          bash scripts/build/memcached.sh
+          bash scripts/build/rabbitmq.sh <<< n
+
+      - name: Wait for all three services to become healthy
+        run: docker compose up -d --wait --wait-timeout 300 database cache message-broker
+
+      - name: Show service status, logs and healthcheck results
+        if: failure()
+        run: |
+          docker compose ps --all database cache message-broker
+          docker compose logs --no-color database cache message-broker
+          docker compose ps --all --quiet database cache message-broker \
+            | xargs -r docker inspect --format '{{.Name}} {{json .State.Health}}'
+
+      - name: Remove containers and volumes
+        if: always()
+        run: docker compose down -v
+
   nginx:
     name: nginx
     runs-on: ubuntu-latest
@@ -214,7 +258,7 @@ jobs:
   all-checks:
     name: all checks
     if: always()
-    needs: [shell, comments, compose, nginx]
+    needs: [shell, comments, compose, stack, nginx]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every job passed or was skipped
