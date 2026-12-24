@@ -42,6 +42,22 @@ jobs:
           git ls-files '*.sh' '*.py' '*.yml' '*.yaml' \
             | xargs python3 .github/scripts/comment_lint.py
 
+  dockerfile:
+    name: dockerfile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Hadolint
+        # Every finding fails the job, down to info level. The one rule left out is in .hadolint.yaml.
+        run: |
+          git ls-files -z '*Dockerfile' \
+            | xargs -0 docker run --rm -v "$PWD:/repo:ro" -w /repo \
+                hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569 \
+                hadolint
+
   compose:
     name: compose
     runs-on: ubuntu-latest
@@ -214,7 +230,7 @@ jobs:
   all-checks:
     name: all checks
     if: always()
-    needs: [shell, comments, compose, nginx]
+    needs: [shell, comments, dockerfile, compose, nginx]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every job passed or was skipped

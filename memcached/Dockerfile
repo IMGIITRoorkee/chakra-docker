@@ -12,8 +12,9 @@ RUN sed -i -E 's#https?://(deb|security)\.debian\.org#http://archive.debian.org#
 
 # Install dependencies
 RUN apt-get update \
-    && apt-get install -y netcat \
+    && apt-get install -y --no-install-recommends netcat \
     && rm -rf /var/lib/apt/lists/*
 
 # Undo our undoing of Memcache's misdeeds, just in case they are important
-USER memcache
+# 11211 is the memcache user of the base image, by number so that a runtime can see it isn't root
+USER 11211

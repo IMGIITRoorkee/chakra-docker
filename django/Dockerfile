@@ -7,7 +7,7 @@ RUN groupadd --system django && useradd --system --gid django django
 
 # Install dependencies
 RUN apt-get update \
-    && apt-get install -y build-essential gcc libcairo2 libffi-dev \
+    && apt-get install -y --no-install-recommends build-essential gcc libcairo2 libffi-dev \
         libgdk-pixbuf2.0-0 libpango-1.0-0 libpangocairo-1.0-0 poppler-utils \
         python3-cffi shared-mime-info \
         libpq-dev python3-dev \
@@ -16,9 +16,10 @@ RUN apt-get update \
 
 # Install pip packages
 # supervisor still imports pkg_resources, which setuptools 82 removed
-RUN pip install --upgrade pip \
-    && pip install --upgrade "setuptools<82" \
-    && pip install --upgrade supervisor
+# Exact versions, so that two builds of the same commit give the same image
+RUN pip install --no-cache-dir pip==26.3.1 \
+    && pip install --no-cache-dir setuptools==81.0.0 \
+    && pip install --no-cache-dir supervisor==4.3.0
 
 # Work in the root directory of the container
 WORKDIR /
@@ -28,7 +29,7 @@ WORKDIR /
 COPY ./requirements.txt ./requirements.txt
 
 # Install dependencies from the file requirements.txt
-RUN pip install -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Create the media files volume as a directory
 RUN mkdir -p /media_files \
