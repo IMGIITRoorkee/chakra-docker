@@ -6,17 +6,15 @@ This section covers common issues encountered across the Chakra stack — Core, 
 
 ## Chakra Core
 
-### `AttributeError: module 'ast' has no attribute 'Str'`
+### Old virtualenv after a Python upgrade
 
-**Cause:** The project dependencies (Flask 2.0.2, Werkzeug 2.0.2) are incompatible with Python 3.12+, which removed `ast.Str` and `ast.Num`.
+**Cause:** A virtualenv created with an older Python version can keep pointing at that interpreter after you upgrade, so packages and entry points break in confusing ways.
 
-**Solution:** Use Python 3.9 via `pyenv`.
+**Solution:** Recreate the virtualenv with Python 3.12, which is the version used by `core/Dockerfile`:
 
 ```bash
-pyenv install 3.9.18
-pyenv local 3.9.18
 rm -rf chakra-core-env
-python -m venv chakra-core-env
+python3.12 -m venv chakra-core-env
 source chakra-core-env/bin/activate
 pip install -r requirements.txt
 ```
@@ -27,7 +25,7 @@ Then always run Flask via:
 python -m flask run
 ```
 
-> Avoid plain `flask run` when multiple Python versions are present — it may pick the wrong interpreter.
+> Avoid plain `flask run` when multiple Python versions are present, as it may pick the wrong interpreter.
 
 ---
 
