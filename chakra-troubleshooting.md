@@ -171,6 +171,26 @@ rm -rf .next
 
 ## Docker
 
+### Container shows as `(unhealthy)` in `docker compose ps`
+
+**Cause:** The service healthcheck in `docker-compose.yml` is failing. Each service is checked differently: `db` with `pg_isready`, `rabbitmq` with `rabbitmq-diagnostics ping`, `memcached` by sending `stats` with `nc`, `django` with a `curl` request to its root page, and `next` with a `wget` request to port 3000.
+
+**Solution:** Read the failing check first, then the service logs.
+
+```bash
+docker inspect --format '{{json .State.Health}}' <container>
+docker compose logs <service>
+```
+
+Fix the error in the logs, then restart only that service with `docker compose restart <service>` and watch `docker compose ps` until it reports `(healthy)`. A service can also be unhealthy for the first minute after starting, while its start period passes.
+
+### Services cannot reach each other on Docker Desktop (macOS or Windows)
+
+**Cause:** The stack uses host networking, which Docker Desktop does not support in the same way as Linux, so containers cannot reach services on the host or on each other as the compose file expects.
+
+**Solution:** On Docker Desktop, use the local compose override if the repository provides one for your setup, and replace host addresses with `host.docker.internal` where a service must reach the host. If services still cannot connect, run the stack on Linux or in a Linux virtual machine, where host networking works as written.
+
+
 ### `./codebase` directory missing
 
 **Cause:** Sub-repositories have not been cloned yet.
