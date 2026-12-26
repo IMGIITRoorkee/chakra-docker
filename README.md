@@ -14,7 +14,7 @@ Run the whole Chakra CMS stack on your own computer with one script and Docker C
 
 Chakra is a component content management system built by IMG, IIT Roorkee. Editors build pages from UI-kit components. Chakra stores each page as XML and turns it into static HTML.
 
-Chakra is five repos. This one, `chakra-docker`, does not hold app code. It clones the other four and runs them together with Postgres, RabbitMQ and memcached.
+Chakra is made up of five repositories. This one, `chakra-docker`, does not hold app code. It clones the other four and runs them together with Postgres, RabbitMQ and memcached.
 
 ```mermaid
 flowchart LR
