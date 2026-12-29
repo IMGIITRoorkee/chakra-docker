@@ -53,6 +53,8 @@ Ports 3000, 8000, 8080 and 8081 must be free on your computer.
 
 ### Steps
 
+**Already using PostgreSQL 14 locally?** [Upgrade your existing database](chakra-troubleshooting.md#upgrading-the-local-postgresql-14-database) before rebuilding images or starting the updated stack. Fresh installations use PostgreSQL 17.
+
 1. Clone this repo and go into it.
 
    ```bash

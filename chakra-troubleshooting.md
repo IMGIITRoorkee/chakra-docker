@@ -171,6 +171,40 @@ rm -rf .next
 
 ## Docker
 
+### Upgrading the local PostgreSQL 14 database
+
+If you see `FATAL: database files are incompatible with server` and the log says the data directory was initialized by PostgreSQL 14, keep the volume. PostgreSQL 17 needs a logical restore into a fresh data directory. Never run `docker compose down -v` to fix this error.
+
+These steps apply to the contributor stack from `scripts/local-setup.sh` with `COMPOSE_FILE=docker-compose.local.yml` in `.env`. Maintainers handle deployed sites. Keep a separate backup and allow space for a full dump and a second volume. Stop any external writers as well as the local backend and worker.
+
+```bash
+docker compose stop celery chakra-backend
+docker compose ps database
+```
+
+If 14 is already running, leave it running. If it is stopped and you still have the 14 image, run `docker compose up -d --wait database`. If you already rebuilt the image and hit the version error, start the original local 14.1 image again first.
+
+```bash
+docker pull postgres:14.1
+docker tag postgres:14.1 chakra-postgres:latest
+docker compose up -d --wait database
+```
+
+Run the upgrade from the repository root. It builds the new image, so there is no separate build step.
+
+```bash
+bash scripts/upgrade-postgres.sh
+docker compose ps database
+```
+
+The script checks the running server and volume, dumps the entire cluster with `pg_dumpall` and verifies the dump completed before stopping 14. It starts 17 on a new volume and compares row counts for up to five public tables in the application database. Once counts match, it records the new volume in `.env` as `CHAKRA_DB_VOLUME`. Keep that setting across restarts. The temporary dump is removed on exit.
+
+Save the printed rollback image tag and original volume name. Check that the database is healthy, then run `docker compose up -d` to resume the stack. Check your pages before removing any backups.
+
+**Rollback.** If the restore or comparison fails, the script attempts to restart 14 automatically. To switch back manually, stop the writers and database, remove only the `CHAKRA_DB_VOLUME` line added to `.env` and tag the printed rollback image as `chakra-postgres:latest`. Then run `docker compose up -d --wait database` and verify the data before restarting the rest of the stack. Both volumes are retained. The original volume has no writes made after the upgrade.
+
+---
+
 ### `./codebase` directory missing
 
 **Cause:** Sub-repositories have not been cloned yet.

@@ -200,6 +200,7 @@ services:
 
 volumes:
   database:
+    name: ${CHAKRA_DB_VOLUME:-${COMPOSE_PROJECT_NAME}_database}
   rabbitmq_data:
   core_target:
   core_project_target:
