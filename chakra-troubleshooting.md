@@ -221,6 +221,41 @@ Alternatively, use the provided convenience script which handles this automatica
 
 ---
 
+### RabbitMQ keeps restarting on Docker Desktop
+
+**Symptom:** `message-broker` from `docker-compose.yml` shows `Restarting`, and its log ends with:
+
+```
+{epmd_error,"docker-desktop",address}
+```
+
+**Cause:** RabbitMQ names its node after the hostname and expects it to resolve to `127.0.1.1`, as it does on Debian and Ubuntu. On Docker Desktop the hostname is `docker-desktop`, which does not resolve to a loopback address, so RabbitMQ can't reach its own name service (epmd).
+
+**Solution:** Add these two lines to `.env` in the `chakra-docker` root (create the file if it isn't there):
+
+```env
+RABBITMQ_NODENAME=rabbit@localhost
+RABBITMQ_DIST_INTERFACE=127,0,0,1
+```
+
+Then recreate the container. It should become `healthy` within a minute or two, with every RabbitMQ port (4369, 5672, 15672, 15692, 25672) on a loopback address (`127.x` or `::1`):
+
+```bash
+docker compose up -d message-broker
+docker compose ps message-broker
+docker run --rm --network host alpine:3.21 netstat -ltn
+```
+
+`rabbitmq-diagnostics listeners` prints `0.0.0.0` or `[::]` for the two HTTP ports (15672 and 15692) even though they are bound to `127.0.0.1`, so trust `netstat` for those.
+
+`RABBITMQ_DIST_INTERFACE` is the address for RabbitMQ's inter-node port, written with commas because Erlang reads it. Keep it on loopback (`127,...`): the containers use host networking, so any other address opens the port to the network.
+
+> Don't set these where RabbitMQ already works. Its data folder is named after the node, so a new name starts with an empty broker. The old folder stays in the `rabbitmq_data` volume and is used again when you remove the two lines.
+
+The local stack (`docker-compose.local.yml`) already uses these values and needs no change.
+
+---
+
 ### `sed -i` errors when running build scripts on macOS
 
 **Cause:** Build scripts use GNU `sed` syntax, which is incompatible with the BSD `sed` on macOS.
