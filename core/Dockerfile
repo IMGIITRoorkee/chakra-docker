@@ -8,6 +8,9 @@ ENV JAVA_HOME=/opt/java/openjdk
 ENV PATH="${JAVA_HOME}/bin:${PATH}"
 COPY --from=eclipse-temurin:11.0.33.1_1-jre /opt/java/openjdk /opt/java/openjdk
 
+# The image's default directory, named so the relative paths below are explicit
+WORKDIR /
+
 COPY ./requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt gunicorn==23.0.0
 

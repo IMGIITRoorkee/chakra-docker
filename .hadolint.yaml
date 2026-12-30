@@ -1,0 +1,3 @@
+# Debian removes a package's old version from its mirrors at every point release, so a pin breaks the build.
+ignored:
+  - DL3008
