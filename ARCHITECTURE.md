@@ -15,6 +15,7 @@ To run the stack locally, see the [README](README.md).
 | PostgreSQL | - | Folders, pages, draft and published file records, users, permissions |
 | RabbitMQ + Celery | - | Background jobs: short-URL config, e-mail, search index updates, Hindi conversion |
 | memcached | - | Django cache |
+| LibreTranslate | - | English to Hindi machine translation for "Convert to Hindi" (`translate` service) |
 | Elasticsearch | - | Search index of published pages (not in the local Compose stack) |
 
 ## From editor to published HTML

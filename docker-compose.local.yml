@@ -103,6 +103,21 @@ services:
       message-broker:
         condition: service_healthy
 
+  # Hindi translation, off by default because the first start downloads about 250 MB of models.
+  # Start it with `docker compose --profile hindi up -d translate`.
+  translate:
+    profiles:
+    - hindi
+    image: libretranslate/libretranslate:v1.11.0
+    network_mode: service:ports
+    environment:
+      LT_HOST: 127.0.0.1
+      LT_PORT: '5001'
+      LT_LOAD_ONLY: en,hi
+      LT_DISABLE_WEB_UI: 'true'
+    volumes:
+    - translate_models:/home/libretranslate/.local
+
   # Builds the Scala transpiler into a volume when its sources are newer than the last build.
   transpiler-build:
     image: sbtscala/scala-sbt:eclipse-temurin-11.0.17_8_1.8.2_2.13.10
@@ -199,6 +214,7 @@ services:
     - ./codebase/chakra-library:/chakra-library:ro
 
 volumes:
+  translate_models:
   database:
     name: ${CHAKRA_DB_VOLUME:-${COMPOSE_PROJECT_NAME}_database}
   rabbitmq_data:

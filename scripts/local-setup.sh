@@ -84,7 +84,7 @@ SECRET_FLASK=$SECRET_FLASK
 CODEBASE_PATH=/chakra-backend
 EOF
 
-# Channel i OAuth, email, search, Sentry and Hindi translation are off locally.
+# Channel i OAuth, email, search and Sentry are off locally. Hindi translation needs the `hindi` profile.
 write_once codebase/chakra-backend/chakra_backend/.env <<EOF
 export BASE_DIR=/chakra-backend/
 export TRANSPILER_PATH=/chakra-core/target/universal/chakra-core-0.2.0-SNAPSHOT/bin
