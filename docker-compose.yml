@@ -275,6 +275,7 @@ services:
   # Port 5000 is the transpiler's. Only the English and Hindi models are loaded.
   translate:
     image: libretranslate/libretranslate:v1.11.0
+    user: '1032:65534'  # the image's own libretranslate user, which owns the model volume
     container_name: chakra-translate
     restart: always
     environment:

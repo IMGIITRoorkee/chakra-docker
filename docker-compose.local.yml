@@ -109,6 +109,7 @@ services:
     profiles:
     - hindi
     image: libretranslate/libretranslate:v1.11.0
+    user: '1032:65534'  # the image's own libretranslate user, which owns the model volume
     network_mode: service:ports
     environment:
       LT_HOST: 127.0.0.1
