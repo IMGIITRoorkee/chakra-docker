@@ -103,13 +103,11 @@ services:
       message-broker:
         condition: service_healthy
 
-  # Hindi translation, off by default because the first start downloads about 250 MB of models.
-  # Start it with `docker compose --profile hindi up -d translate`.
   translate:
     profiles:
     - hindi
     image: libretranslate/libretranslate:v1.11.0
-    user: '1032:65534'  # the image's own libretranslate user, which owns the model volume
+    user: '1032:65534'
     network_mode: service:ports
     environment:
       LT_HOST: 127.0.0.1

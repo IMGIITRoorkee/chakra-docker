@@ -271,11 +271,9 @@ services:
 
     network_mode: host
 
-  # Machine translation for "Convert to Hindi" (backend HINDI_SUPPORT_API_URL=http://127.0.0.1:5005/translate).
-  # Port 5000 is the transpiler's. Only the English and Hindi models are loaded.
   translate:
     image: libretranslate/libretranslate:v1.11.0
-    user: '1032:65534'  # the image's own libretranslate user, which owns the model volume
+    user: '1032:65534'
     container_name: chakra-translate
     restart: always
     environment:
@@ -295,7 +293,6 @@ services:
     network_mode: host
 
 volumes:
-  # This volume holds the translation models (downloaded on first start)
   translate_models:
 
   # This volume contains the database and PostgreSQL configuration files
