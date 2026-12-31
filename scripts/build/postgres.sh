@@ -1,19 +1,30 @@
 #!/bin/bash
 
-cd postgres/
+cd postgres/ || exit 1
 
-read -p "Rebuild database .env file? (y/N): " REBUILD
+if [[ -n "${DB_NAME:-}" && -n "${DB_USER:-}" && -n "${DB_PASSWORD:-}" ]]; then
+    REBUILD="y"
+    DB="${DB_NAME}"
+    USER="${DB_USER}"
+    PASSWORD="${DB_PASSWORD}"
+elif [[ -t 0 ]]; then
+    read -r -p "Rebuild database .env file? (y/N): " REBUILD
+    if [[ $REBUILD == 'Y' || $REBUILD == 'y' ]]; then
+        read -r -p "Enter the name of the database: " DB
+        read -r -p "Enter the user of the database: " USER
+        read -r -p "Enter the password of the database: " PASSWORD
+    fi
+else
+    REBUILD="n"
+fi
+
 if [[ $REBUILD == 'Y' || $REBUILD == 'y' ]]; then
-    read -p "Enter the name of the database: " DB
-    read -p "Enter the user of the database: " USER
-    read -p "Enter the password of the database: " PASSWORD
-
     # Perform text substitution to generate the new .env file
     printf "Writing database environment file... "
-    cp database_stencil.env database.env
-    sed -i "s/\[\[db\]\]/${DB}/g" database.env
-    sed -i "s/\[\[user\]\]/${USER}/g" database.env
-    sed -i "s/\[\[pass\]\]/${PASSWORD}/g" database.env
+    sed -e "s/\[\[db\]\]/${DB}/g" \
+        -e "s/\[\[user\]\]/${USER}/g" \
+        -e "s/\[\[pass\]\]/${PASSWORD}/g" \
+        database_stencil.env > database.env
     printf "done\n"
 fi
 

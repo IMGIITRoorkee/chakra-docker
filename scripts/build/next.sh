@@ -1,5 +1,11 @@
 #!/bin/bash
-read -p "Add npm dependencies for developer tools? (y/N): " DEV_TOOLS
+if [[ -n "${FRONTEND_DEV_TOOLS:-}" ]]; then
+    DEV_TOOLS="${FRONTEND_DEV_TOOLS}"
+elif [[ -t 0 ]]; then
+    read -r -p "Add npm dependencies for developer tools? (y/N): " DEV_TOOLS
+else
+    DEV_TOOLS="n"
+fi
 if [[ $DEV_TOOLS == 'Y' || $DEV_TOOLS == 'y' ]]; then
     # Set the build argument IMAGETYPE to blank
     IMAGETYPE=''

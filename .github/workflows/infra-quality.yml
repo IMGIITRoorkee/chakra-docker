@@ -210,11 +210,24 @@ jobs:
           docker run --rm -v "$PWD/stencil/conf.d:/etc/nginx/conf.d:ro" \
             -v "$PWD/stencil/certs:/etc/nginx/certs:ro" nginx:alpine nginx -t
 
+  makefile:
+    name: makefile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Check Makefile targets
+        run: |
+          make help
+          make -n build up
+
   # The one check a branch rule needs to require: it fails when any job above fails.
   all-checks:
     name: all checks
     if: always()
-    needs: [shell, comments, compose, nginx]
+    needs: [shell, comments, compose, nginx, makefile]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every job passed or was skipped

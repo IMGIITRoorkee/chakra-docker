@@ -117,6 +117,16 @@ For legacy Compose:
 docker-compose exec chakra-backend bash
 ```
 
+#### Make targets
+
+From the `chakra-docker` root, you can open the backend shell or run Django management commands with `.env` already sourced:
+
+```bash
+make shell
+make manage CMD=showmigrations
+make manage CMD=migrate
+```
+
 ---
 
 ## Frontend (Next.js)
