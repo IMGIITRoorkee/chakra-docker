@@ -202,7 +202,8 @@ The frontend's Playwright tests (`yarn test:e2e`) need a browser on your compute
 | Preview shows an old header or footer | The transpiler caches them for 100 minutes. Run `docker compose restart cache`. |
 | Preview says `'NoneType' object has no attribute 'menu'` | The page's folder has no menu. Run `docker compose restart chakra-backend`, which adds the fallback menu. |
 | `docker compose` starts the server stack or complains about `network_mode: host` | `.env` is missing. Run `./scripts/local-setup.sh` again, or add `-f docker-compose.local.yml`. |
-| Hindi conversion, search or email fail | They need IIT Roorkee services and are off locally. |
+| Hindi conversion keeps the English text | Translation is off by default. Run `docker compose --profile hindi up -d translate` and wait for it to download its models. |
+| Search or email fail | They need IIT Roorkee services and are off locally. |
 | Everything is broken | `docker compose down -v`, then `./scripts/local-setup.sh` and `docker compose up -d`. Your code in `codebase/` is kept. |
 
 More problems and fixes are in [chakra-troubleshooting.md](chakra-troubleshooting.md).
