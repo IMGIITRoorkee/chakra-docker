@@ -220,6 +220,10 @@ services:
     # CELERY_BROKER_URL points at localhost:5672.
     environment:
       RABBITMQ_NODE_IP_ADDRESS: 127.0.0.1
+      # Override in .env where the hostname isn't 127.0.1.1, as on Docker Desktop (see
+      # chakra-troubleshooting.md). With no RABBITMQ_NODENAME, the node is rabbit@<hostname>.
+      RABBITMQ_NODENAME:
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: -kernel inet_dist_use_interface {${RABBITMQ_DIST_INTERFACE:-127,0,1,1}}
 
     # Set the environment variables
     env_file:
