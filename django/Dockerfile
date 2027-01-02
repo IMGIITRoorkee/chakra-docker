@@ -1,35 +1,50 @@
-FROM python:3.12.16-slim-bookworm
+# syntax=docker/dockerfile:1
+
+FROM python:3.12.16-slim-bookworm AS builder
+
+WORKDIR /
+
+# Build dependencies only
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        gcc \
+        libpq-dev \
+        libffi-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY ./requirements.txt ./requirements.txt
+
+RUN pip install --no-cache-dir pip==26.3.1 \
+    && pip wheel --no-cache-dir --wheel-dir=/wheels -r requirements.txt
+
+
+FROM python:3.12.16-slim-bookworm AS runtime
 
 LABEL maintainer="IMG, IIT Roorkee <https://img.channeli.in>"
 
-# Create a non-root user
-RUN groupadd --system django && useradd --system --gid django django
-
-# Install dependencies
+# Runtime dependencies only
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends build-essential gcc libcairo2 libffi-dev \
-        libgdk-pixbuf2.0-0 libpango-1.0-0 libpangocairo-1.0-0 poppler-utils \
-        python3-cffi shared-mime-info \
-        libpq-dev python3-dev \
-        file\
+    && apt-get install -y --no-install-recommends \
+        libpq5 \
+        libffi8 \
+        file \
     && rm -rf /var/lib/apt/lists/*
 
-# Install pip packages
-# supervisor still imports pkg_resources, which setuptools 82 removed
-# Exact versions, so that two builds of the same commit give the same image
-RUN pip install --no-cache-dir pip==26.3.1 \
-    && pip install --no-cache-dir setuptools==81.0.0 \
-    && pip install --no-cache-dir supervisor==4.3.0
-
-# Work in the root directory of the container
+# Install Python dependencies from builder wheels
 WORKDIR /
 
-# Copy the file requirements.txt over to the container
-# This command implies an image rebuild when PyPI requirements change
 COPY ./requirements.txt ./requirements.txt
 
-# Install dependencies from the file requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+# supervisor still imports pkg_resources, which setuptools 82 removed
+RUN --mount=type=bind,from=builder,source=/wheels,target=/wheels \
+    pip install --no-cache-dir pip==26.3.1 \
+    && pip install --no-cache-dir setuptools==81.0.0 \
+    && pip install --no-cache-dir supervisor==4.3.0 \
+    && pip install --no-cache-dir --no-index --find-links=/wheels -r requirements.txt
+
+# Create a non-root user
+RUN groupadd --system django && useradd --system --gid django django
 
 # Create the media files volume as a directory
 RUN mkdir -p /media_files \
@@ -57,7 +72,7 @@ RUN mkdir -p /supervisor.d \
     && chmod -R o+rw /supervisor.d
 
 # Create the web server logs volume as a directory
-RUN mkdir -p /web_server_logs/supervisord_logs  \
+RUN mkdir -p /web_server_logs/supervisord_logs \
     && mkdir -p /web_server_logs/gunicorn_logs \
     && mkdir -p /web_server_logs/daphne_logs \
     && mkdir -p /web_server_logs/server_logs \
@@ -71,6 +86,7 @@ RUN mkdir -p /.history \
 
 # Change the directories into volumes
 VOLUME /media_files /website /web_server_logs /supervisor.d /.history /static_backend
+
 # Copy the supervisord.conf file over to the container
 COPY ./supervisord.conf ./supervisord.conf
 
