@@ -83,7 +83,6 @@ RUN mkdir -p /web_server_logs/supervisord_logs \
 RUN mkdir -p /.history \
     && chown -R django:django /.history \
     && chmod -R o+r /.history
-    && chmod -R o+r /.history
 
 # Change the directories into volumes
 VOLUME /media_files /website /web_server_logs /supervisor.d /.history /static_backend
