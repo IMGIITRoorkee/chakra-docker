@@ -119,6 +119,25 @@ docker-compose exec chakra-backend bash
 
 ---
 
+### `docker compose logs chakra-backend` doesn't show the error
+
+**Cause:** In the server stack (`docker-compose.yml`), supervisord runs Gunicorn, Daphne and Celery inside the `chakra-backend` container and writes their output to files. `docker compose logs` only shows supervisord's own lines, such as `spawned` and `success`.
+
+**Solution:** Use `scripts/logs.sh`, which shows the last 200 lines of each of the program's log files. Add `-f` to keep following them, and press Ctrl+C to stop:
+
+```bash
+./scripts/logs.sh backend gunicorn       # requests to the Django API, with tracebacks
+./scripts/logs.sh backend daphne         # the ASGI server
+./scripts/logs.sh backend celery -f      # background jobs, such as Publish All
+./scripts/logs.sh backend supervisor     # programs starting, stopping and crashing
+```
+
+The script needs the container to be running. If it isn't, read the same files on the host, in `codebase/chakra-backend/web_server_logs/`. Gunicorn's and Daphne's access logs are there too, in `gunicorn_logs/access.log` and `daphne_logs/access.log`.
+
+The local stack (`docker-compose.local.yml`) has no supervisord, so `docker compose logs` shows everything: use `docker compose logs -f chakra-backend` or `docker compose logs -f celery`.
+
+---
+
 ## Frontend (Next.js)
 
 ### `ECONNREFUSED ::1:60000`
@@ -170,6 +189,18 @@ rm -rf .next
 ---
 
 ## Docker
+
+### Older lines are missing from `docker compose logs`
+
+**Cause:** `docker-compose.yml` keeps at most 5 files of 10 MB for each container (`x-logging` at the top of the file), so Docker deletes the oldest lines. The backend's own log files are separate and are not affected.
+
+**Solution:** To keep more, raise `max-size` or `max-file`. A container gets new limits only when it is recreated, which `docker compose up -d` does. To see the limits a container has:
+
+```bash
+docker inspect --format '{{.HostConfig.LogConfig}}' $(docker compose ps -q chakra-backend)
+```
+
+---
 
 ### Upgrading the local PostgreSQL 14 database
 
